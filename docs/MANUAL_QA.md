@@ -100,3 +100,21 @@ with the exact packaged app from `dist/TopDrop.app`.
 - [ ] Timeout/disconnect errors are visible and a later retry succeeds.
 - [ ] A second TopDrop cannot acquire the hardware controller lock.
 - [ ] Quit turns the light off; login launches the saved integration when configured.
+
+## Monitor volume
+
+- [ ] New Monitor settings and the menu slider are readable and usable.
+- [ ] Automatic/current-output association follows LG HDR 4K, LG SDQHD, and native speakers correctly.
+- [ ] Manual association persists and unavailable/duplicate targets never redirect to a different monitor.
+- [ ] Keys, fine steps, slider, mute, reopen-menu/unmute, and explicit Refresh behave consistently.
+- [ ] Permission denial, Off, Quit, timeouts, sleep/wake, and reconnect release keys and recover visibly.
+- [ ] Confirm audible volume changes, in addition to DDC readback; record actual connection and monitor.
+- [ ] Follow the complete acceptance checklist in [MONITOR_VOLUME.md](MONITOR_VOLUME.md).
+
+### Monitor power
+
+- Open Display Power with volume disabled and Mac speakers selected; connected external monitors must still be discoverable.
+- Confirm a named monitor off action, observe the physical panel, and restore it with one physical power-button press. Refresh must report On and permit volume again.
+- Hold a volume key or drag the slider before off; pending changes must stop. Changing the audio output must not retarget the off action.
+- Check an unsupported monitor, helper timeout, reconnect, sleep/wake, and launch while a panel is off. No power write may retry automatically or replay at launch/wake.
+- Check the confirmation on the only visible monitor and verify its physical-button recovery guidance. Power-off is not a GPU-saving claim; record macOS active-display state separately.

@@ -9,6 +9,8 @@ import SwiftUI
 final class MenuBarController: NSObject {
     private let statusItem: NSStatusItem
     private let quickSettingsPopover = NSPopover()
+    private var quickSettingsRoot: AnyView?
+    var onOpen: (() -> Void)?
 
     override init() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -34,8 +36,16 @@ final class MenuBarController: NSObject {
     }
 
     func installQuickSettings(_ rootView: AnyView) {
+        quickSettingsRoot = rootView
+    }
+
+    private func prepareQuickSettings() {
+        guard let rootView = quickSettingsRoot else { return }
+        quickSettingsRoot = nil
         let size = CGSize(width: 300, height: 250)
         let controller = NSHostingController(rootView: rootView)
+        // Keep the popover fitted when Display Power expands or discovery finishes.
+        controller.sizingOptions = [.intrinsicContentSize, .preferredContentSize]
         controller.view.frame.size = size
         quickSettingsPopover.contentSize = size
         quickSettingsPopover.contentViewController = controller
@@ -54,6 +64,12 @@ final class MenuBarController: NSObject {
         if quickSettingsPopover.isShown {
             closeQuickSettings()
         } else {
+            prepareQuickSettings()
+            onOpen?()
+            if let view = quickSettingsPopover.contentViewController?.view {
+                view.layoutSubtreeIfNeeded()
+                quickSettingsPopover.contentSize = view.fittingSize
+            }
             quickSettingsPopover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         }
     }

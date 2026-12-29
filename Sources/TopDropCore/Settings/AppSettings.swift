@@ -75,6 +75,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var screenshotFolderDisplayPath: String?
     public var completedOnboarding: Bool
     public var keyboardLight = KeyboardLightSettings()
+    public var monitorVolume = MonitorVolumeSettings()
     public var accessories: [TopDropAccessory]
 
     public init(
@@ -121,6 +122,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case screenshotFolderDisplayPath
         case completedOnboarding
         case keyboardLight
+        case monitorVolume
         case accessories
     }
 
@@ -180,6 +182,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
                 forKey: .completedOnboarding
             ) ?? false
         keyboardLight = try values.decodeIfPresent(KeyboardLightSettings.self, forKey: .keyboardLight) ?? .init()
+        monitorVolume = try values.decodeIfPresent(MonitorVolumeSettings.self, forKey: .monitorVolume) ?? .init()
         accessories = TopDropAccessory.normalized(
             try values.decodeIfPresent([TopDropAccessory].self, forKey: .accessories)
                 ?? TopDropAccessory.defaults
@@ -207,6 +210,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         )
         try values.encode(completedOnboarding, forKey: .completedOnboarding)
         try values.encode(keyboardLight, forKey: .keyboardLight)
+        try values.encode(monitorVolume, forKey: .monitorVolume)
         try values.encode(TopDropAccessory.normalized(accessories), forKey: .accessories)
     }
 

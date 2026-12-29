@@ -12,6 +12,7 @@ let package = Package(
         .executable(name: "TopDropNotesWorker", targets: ["TopDropNotesWorker"]),
         .executable(name: "TopDropTests", targets: ["TopDropTests"]),
         .executable(name: "TopDropKeyboardLight", targets: ["TopDropKeyboardLight"]),
+        .executable(name: "TopDropMonitorDDC", targets: ["TopDropMonitorDDC"]),
     ],
     targets: [
         .executableTarget(name: "TopDropNotesWorker", dependencies: ["TopDropCore"]),
@@ -19,6 +20,14 @@ let package = Package(
         .executableTarget(
             name: "TopDropKeyboardLight",
             linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("CoreFoundation")]
+        ),
+        .executableTarget(
+            name: "TopDropMonitorDDC",
+            cSettings: [.unsafeFlags(["-fobjc-arc"])],
+            linkerSettings: [
+                .linkedFramework("Foundation"), .linkedFramework("IOKit"),
+                .linkedFramework("CoreGraphics"), .linkedFramework("CoreDisplay"),
+            ]
         ),
         .target(
             name: "TopDropCore",
@@ -35,9 +44,14 @@ let package = Package(
                 .linkedFramework("UniformTypeIdentifiers"),
             ]
         ),
+        .target(
+            name: "TopDropWindowLayouts",
+            cSettings: [.unsafeFlags(["-fobjc-arc"])],
+            linkerSettings: [.linkedFramework("AppKit"), .linkedFramework("Carbon"), .linkedFramework("ApplicationServices")]
+        ),
         .executableTarget(
             name: "TopDropApp",
-            dependencies: ["TopDropCore"],
+            dependencies: ["TopDropCore", "TopDropWindowLayouts"],
             resources: [
                 .process("Resources")
             ],

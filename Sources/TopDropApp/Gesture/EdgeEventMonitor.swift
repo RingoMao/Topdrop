@@ -9,6 +9,8 @@ final class EdgeEventMonitor {
     private var screenChangeObserver: NSObjectProtocol?
     private var spaceChangeObserver: NSObjectProtocol?
     private var recognizer: TopEdgeGestureRecognizer
+    private var displayGeometries: [TopEdgeDisplayGeometry] = []
+    private var screensByIdentifier: [String: NSScreen] = [:]
     private var lastResolvedScreenIdentifier: String?
 
     var trayIsVisible: () -> Bool = { false }
@@ -67,15 +69,17 @@ final class EdgeEventMonitor {
             NSWorkspace.shared.notificationCenter.removeObserver(spaceChangeObserver)
             self.spaceChangeObserver = nil
         }
-        lastResolvedScreenIdentifier = nil
-        recognizer.reset()
+        resetForDisplayChange()
     }
 
     private func handle(_ event: NSEvent) {
         let pointer = NSEvent.mouseLocation
-        let screens = NSScreen.screens
-        let displayGeometries = screens.map {
-            TopEdgeDisplayGeometry(identifier: Self.identifier(for: $0), frame: $0.frame)
+        if displayGeometries.isEmpty {
+            for screen in NSScreen.screens {
+                let id = Self.identifier(for: screen)
+                screensByIdentifier[id] = screen
+                displayGeometries.append(TopEdgeDisplayGeometry(identifier: id, frame: screen.frame))
+            }
         }
         guard
             let resolvedDisplay = TopEdgeDisplayResolver.display(
@@ -84,9 +88,7 @@ final class EdgeEventMonitor {
                 activationDistance: recognizer.configuration.activationDistance,
                 preferredIdentifier: lastResolvedScreenIdentifier
             ),
-            let screen = screens.first(where: {
-                Self.identifier(for: $0) == resolvedDisplay.identifier
-            })
+            let screen = screensByIdentifier[resolvedDisplay.identifier]
         else {
             lastResolvedScreenIdentifier = nil
             recognizer.reset()
@@ -125,6 +127,8 @@ final class EdgeEventMonitor {
     }
 
     private func resetForDisplayChange() {
+        displayGeometries.removeAll(keepingCapacity: true)
+        screensByIdentifier.removeAll(keepingCapacity: true)
         lastResolvedScreenIdentifier = nil
         recognizer.reset()
     }

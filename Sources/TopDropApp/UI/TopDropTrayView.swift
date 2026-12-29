@@ -8,6 +8,7 @@ struct TopDropTrayView: View {
     @ObservedObject var screenshots: ScreenshotViewModel
     @ObservedObject var accessories: TopDropAccessoryManager
     @ObservedObject var devTools: DevToolsModel
+    let settingsContent: () -> AnyView
     let showSettings: () -> Void
     let toggleClipboardPause: () -> Void
     let pickScreenColor: () -> Void
@@ -23,6 +24,7 @@ struct TopDropTrayView: View {
     @State private var compactWorkspace = CompactWorkspace.clipboard
     @State private var toolsExpanded = true
     @State private var toolsPopover = false
+    @State private var settingsExpanded = false
 
     private let compactBreakpoint = TrayPanelLayoutPolicy.compactBreakpoint
     private let dashboardGap: CGFloat = 9
@@ -32,7 +34,12 @@ struct TopDropTrayView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let layout = DevToolsLayout(innerWidth: geometry.size.width - 16, expanded: toolsExpanded)
+            let inlineSettings = geometry.size.width >= 1400
+            let settingsWidth = min(400, max(280, geometry.size.width - 24))
+            let layout = DevToolsLayout(
+                innerWidth: geometry.size.width - 16
+                    - (settingsExpanded && inlineSettings ? settingsWidth + dashboardGap : 0),
+                expanded: toolsExpanded && !settingsExpanded)
             VStack(spacing: dashboardGap) {
                 HStack(spacing: dashboardGap) {
                     Group {
@@ -43,6 +50,9 @@ struct TopDropTrayView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if settingsExpanded && inlineSettings {
+                        settingsSidebar.frame(width: settingsWidth)
+                    }
                     if layout.sidebarWidth > 0 {
                         DashboardCard {
                             DevToolsView(
@@ -50,6 +60,13 @@ struct TopDropTrayView: View {
                                 collapse: { toolsExpanded = false })
                         }
                         .frame(width: layout.sidebarWidth)
+                    }
+                }
+                .overlay(alignment: .trailing) {
+                    if settingsExpanded && !inlineSettings {
+                        settingsSidebar
+                            .frame(width: settingsWidth)
+                            .shadow(color: .black.opacity(0.14), radius: 12, x: -5)
                     }
                 }
                 DashboardCard(cornerRadius: 8) {
@@ -69,6 +86,35 @@ struct TopDropTrayView: View {
         .padding(4)
     }
 
+    private func openEmbeddedSettings() {
+        toolsExpanded = false
+        toolsPopover = false
+        settingsExpanded = true
+    }
+
+    private var settingsSidebar: some View {
+        DashboardCard {
+            VStack(spacing: 0) {
+                HStack {
+                    Label("Settings", systemImage: "gearshape").font(.headline)
+                    Spacer()
+                    Button {
+                        settingsExpanded = false
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Close Settings")
+                    .accessibilityLabel("Close Settings sidebar")
+                }
+                .padding(12)
+                Divider()
+                settingsContent()
+            }
+            .background(.regularMaterial)
+        }
+    }
+
     private func splitDashboard(width: CGFloat) -> some View {
         let dividerWidth: CGFloat = 10
         let availableWidth = max(1, width - dividerWidth)
@@ -80,7 +126,7 @@ struct TopDropTrayView: View {
         return VStack(spacing: dashboardGap) {
             HStack(spacing: 0) {
                 DashboardCard {
-                    NotesColumnView(model: notes, showSettings: showSettings)
+                    NotesColumnView(model: notes, showSettings: openEmbeddedSettings)
                 }
                 .frame(width: leftWidth)
 
@@ -106,7 +152,7 @@ struct TopDropTrayView: View {
             DashboardCard {
                 switch compactWorkspace {
                 case .notes:
-                    NotesColumnView(model: notes, showSettings: showSettings)
+                    NotesColumnView(model: notes, showSettings: openEmbeddedSettings)
                 case .clipboard:
                     ClipboardColumnView(
                         monitor: clipboard,
@@ -164,6 +210,7 @@ struct TopDropTrayView: View {
 
             HStack(spacing: 1) {
                 Button {
+                    settingsExpanded = false
                     devTools.hiddenFiles.refresh()
                     if usesPopover { toolsPopover.toggle() } else { toolsExpanded.toggle() }
                 } label: {
@@ -187,6 +234,19 @@ struct TopDropTrayView: View {
                 .onReceive(NotificationCenter.default.publisher(for: .topDropTrayDidHide)) { _ in
                     toolsPopover = false
                 }
+                Button {
+                    if settingsExpanded { settingsExpanded = false } else { openEmbeddedSettings() }
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 3)
+                        .background(
+                            settingsExpanded ? Color.primary.opacity(0.12) : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 5))
+                }
+                .buttonStyle(.borderless)
+                .help("Show or hide Settings")
+                .accessibilityAddTraits(settingsExpanded ? .isSelected : [])
                 if compact {
                     TopDropAccessoryShelfView(manager: accessories, compact: true)
                 }

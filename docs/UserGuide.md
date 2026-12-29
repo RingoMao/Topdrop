@@ -214,3 +214,20 @@ Open Settings → Keyboard to turn the supported QMK backlight on or off, follow
 Codex automatically, or select a manual color. Refresh reconnects and resends the
 current choice. Last sent and Last Codex event help distinguish a disconnected
 keyboard from an old status. See [keyboard recovery details](KEYBOARD_LIGHT.md).
+
+## Monitor volume
+
+Open Settings → Monitor and enable monitor volume control. Leave the monitor
+picker on Automatic, or select which monitor belongs to the current sound
+output. TopDrop remembers that association and follows later output changes in
+macOS. The slider is also available from TopDrop’s menu.
+
+Enable Use keyboard volume keys and allow Accessibility access for volume/mute
+keys. Mac speakers and headphones keep their native controls. Refresh reconnects
+and reads the current volume; Off releases control without changing the volume.
+DDC/CI must be supported by both the monitor and connection. See
+[monitor compatibility and recovery](MONITOR_VOLUME.md).
+
+### Turn off a monitor
+
+In Settings → Monitor → Display power, or the menu bar's Display Power section, choose Turn Off next to the monitor name. Use the monitor's physical power button to turn it back on, then choose Refresh Displays. This works independently of the sound output selected for volume control. Support depends on the monitor and connection. macOS may keep the powered-off monitor's desktop and HDMI audio selected; turning off the panel does not necessarily reduce GPU work.

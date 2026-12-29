@@ -4,6 +4,7 @@ import TopDropCore
 struct SettingsView: View {
     @ObservedObject var settings: AppSettingsModel
     @ObservedObject var keyboardLight: KeyboardLightModel
+    @ObservedObject var monitorVolume: MonitorVolumeModel
     @ObservedObject var notes: NotesViewModel
     @ObservedObject var clipboard: ClipboardMonitor
     @ObservedObject var launchAtLogin: LaunchAtLoginManager
@@ -14,14 +15,99 @@ struct SettingsView: View {
     let importExistingScreenshots: () -> Void
     let clearClipboardHistory: () -> Void
 
+    var embedded = false
+    @State private var selectedSection: String?
+
     @State private var selectedAccountID = ""
 
     var body: some View {
+        Group {
+            if embedded {
+                embeddedContent
+            } else {
+                windowContent
+            }
+        }
+        .onAppear {
+            selectedAccountID = settings.value.notesAccountIdentifier ?? notes.accounts.first?.id ?? ""
+            launchAtLogin.refresh()
+        }
+    }
+
+    private var embeddedContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let selectedSection {
+                HStack {
+                    Button {
+                        self.selectedSection = nil
+                    } label: {
+                        Label("Settings", systemImage: "chevron.left")
+                    }
+                    .buttonStyle(.borderless)
+                    Spacer()
+                    Text(selectedSection).font(.headline)
+                }
+                .padding(12)
+                Divider()
+                Group {
+                    switch selectedSection {
+                    case "General": generalTab
+                    case "Keyboard": keyboardTab
+                    case "Monitors": MonitorSettingsView(settings: settings, monitor: monitorVolume)
+                    case "Notes": notesTab
+                    case "Clipboard": clipboardTab
+                    case "Screenshots": screenshotsTab
+                    case "Accessories": TopDropAccessoryStoreView(manager: accessories)
+                    default: EmptyView()
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    VStack(spacing: 5) {
+                        sectionButton("General", symbol: "gearshape", detail: "Tray gestures and launch at login")
+                        sectionButton("Notes", symbol: "note.text", detail: "Folder and Apple Notes permission")
+                        sectionButton("Clipboard", symbol: "clipboard", detail: "History, shortcuts and excluded apps")
+                        sectionButton("Screenshots", symbol: "photo", detail: "Screenshot folder and image library")
+                        sectionButton("Monitors", symbol: "display", detail: "Volume, volume keys and power")
+                        sectionButton("Keyboard", symbol: "keyboard", detail: "Keyboard lighting")
+                        sectionButton("Accessories", symbol: "sparkles", detail: "Customize the bottom toolbar")
+                    }
+                    .padding(10)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func sectionButton(_ title: String, symbol: String, detail: String) -> some View {
+        Button {
+            selectedSection = title
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).frame(width: 22)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.body.weight(.medium))
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(10)
+            .contentShape(Rectangle())
+            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var windowContent: some View {
         TabView {
             generalTab
                 .tabItem { Label("General", systemImage: "gearshape") }
             keyboardTab
                 .tabItem { Label("Keyboard", systemImage: "keyboard") }
+            MonitorSettingsView(settings: settings, monitor: monitorVolume)
+                .tabItem { Label("Monitor", systemImage: "display") }
             notesTab
                 .tabItem { Label("Notes", systemImage: "note.text") }
             clipboardTab
@@ -33,13 +119,7 @@ struct SettingsView: View {
         }
         .padding(20)
         .frame(minWidth: 820, minHeight: 560)
-        .onAppear {
-            selectedAccountID =
-                settings.value.notesAccountIdentifier
-                ?? notes.accounts.first?.id
-                ?? ""
-            launchAtLogin.refresh()
-        }
+
     }
 
     private var generalTab: some View {

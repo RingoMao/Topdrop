@@ -11,6 +11,7 @@ final class TrayPanelController {
     }
 
     private let panel: EscapeAwarePanel
+    private var pendingRoot: AnyView?
     private var targetScreen: NSScreen?
     private var outsideClickMonitor: Any?
     private var localOutsideClickMonitor: Any?
@@ -43,7 +44,7 @@ final class TrayPanelController {
             .stationary,
             .ignoresCycle,
         ]
-        panel.contentView = NSHostingView(rootView: rootView)
+        pendingRoot = rootView
         panel.onEscape = { [weak self] in self?.hide(animated: true, reason: .escape) }
         screenChangeObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
@@ -60,10 +61,15 @@ final class TrayPanelController {
     var targetScreenIdentifier: String? { targetScreen.map(Self.identifier(for:)) }
 
     func replaceRootView(_ rootView: AnyView) {
-        panel.contentView = NSHostingView(rootView: rootView)
+        if pendingRoot != nil { pendingRoot = rootView }
+        else { panel.contentView = NSHostingView(rootView: rootView) }
     }
 
     func show(on screen: NSScreen, height: CGFloat) {
+        if let pendingRoot {
+            panel.contentView = NSHostingView(rootView: pendingRoot)
+            self.pendingRoot = nil
+        }
         targetScreen = screen
         currentHeight = height
         let finalFrame = frameForPanel(on: screen, height: height)

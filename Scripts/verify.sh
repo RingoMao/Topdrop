@@ -8,6 +8,8 @@ Scripts/audit-source.sh
 for SCRIPT in Scripts/*.sh Scripts/*.zsh; do /bin/zsh -n "${SCRIPT}"; done
 /usr/bin/xcrun swift format lint --strict -r Sources Tests Scripts Package.swift
 Scripts/run-tests.sh
+Scripts/run-monitor-app-tests.sh
+/bin/zsh Scripts/run-monitor-ddc-tests.sh
 /usr/bin/xcrun swift build --disable-sandbox --product TopDrop --jobs 1
 Scripts/TestBuildLock.sh
 Scripts/TestAtomicArtifactPublisher.sh

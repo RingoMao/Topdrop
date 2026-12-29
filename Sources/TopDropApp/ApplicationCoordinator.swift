@@ -3,17 +3,20 @@ import Carbon
 import OSLog
 import SwiftUI
 import TopDropCore
+import TopDropWindowLayouts
 
 @MainActor
 final class ApplicationCoordinator: NSObject {
     let settings = AppSettingsModel()
     let clipboard = ClipboardMonitor()
+    private let windowLayouts = TDWindowLayoutController()
     let hotKey = ClipboardHotKeyRegistrar()
     let launchAtLogin = LaunchAtLoginManager()
     let menuBar = MenuBarController()
     let accessories = TopDropAccessoryManager()
     let devTools = DevToolsModel()
     let keyboardLight = KeyboardLightModel()
+    let monitorVolume = MonitorVolumeModel()
     let notes: NotesViewModel
     let screenshots: ScreenshotViewModel
 
@@ -71,6 +74,7 @@ final class ApplicationCoordinator: NSObject {
     }
 
     func start() {
+        windowLayouts.start()
         edgeMonitor.start()
         Task { [weak self] in
             guard let self else { return }
@@ -95,12 +99,14 @@ final class ApplicationCoordinator: NSObject {
         notes.beginTermination()
         devTools.stop()
         keyboardLight.beginTermination()
+        monitorVolume.stop()
         for observer in notesLifecycleObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         notesLifecycleObservers.removeAll()
         logger.info("Termination phase: stop event ingress")
         edgeMonitor.stop()
         clipboard.stop()
         hotKey.unregister()
+        windowLayouts.stop()
         activeColorSampler?.cancel()
         activeColorSampler = nil
         panel?.outsideDismissalIsSuspended = true
@@ -130,6 +136,10 @@ final class ApplicationCoordinator: NSObject {
             screenshots: screenshots,
             accessories: accessories,
             devTools: devTools,
+            settingsContent: { [weak self] in
+                guard let self else { return AnyView(EmptyView()) }
+                return AnyView(self.makeSettingsView(embedded: true))
+            },
             showSettings: { [weak self] in self?.showSettings() },
             toggleClipboardPause: { [weak self] in
                 self?.settings.update { $0.clipboardPaused.toggle() }
@@ -147,11 +157,13 @@ final class ApplicationCoordinator: NSObject {
     }
 
     private func configureMenuBar() {
+        menuBar.onOpen = { [weak self] in self?.monitorVolume.controlsOpened() }
         menuBar.installQuickSettings(
             AnyView(
                 MenuBarView(
                     clipboard: clipboard,
                     launchAtLogin: launchAtLogin,
+                    monitorVolume: monitorVolume,
                     toggleTray: { [weak self] in
                         guard let self else { return }
                         menuBar.closeQuickSettings()
@@ -172,7 +184,11 @@ final class ApplicationCoordinator: NSObject {
                         self?.menuBar.closeQuickSettings()
                         self?.showSettings()
                     },
-                    quit: { NSApp.terminate(nil) }
+                    quit: { NSApp.terminate(nil) },
+                    showWindowLayouts: { [weak self] in
+                        self?.menuBar.closeQuickSettings()
+                        self?.windowLayouts.showSettings()
+                    }
                 )))
     }
 
@@ -235,6 +251,7 @@ final class ApplicationCoordinator: NSObject {
 
     private func apply(_ value: AppSettings) {
         keyboardLight.apply(value.keyboardLight)
+        monitorVolume.apply(value.monitorVolume)
         edgeMonitor.update(configuration: value.gesture)
         panel.updateHeight(value.panelHeight)
         if clipboard.isPaused != value.clipboardPaused {
@@ -278,10 +295,11 @@ final class ApplicationCoordinator: NSObject {
         Task { [screenshots] in await screenshots.configure(folder: folder) }
     }
 
-    private func showSettings() {
-        let view = SettingsView(
+    private func makeSettingsView(embedded: Bool = false) -> SettingsView {
+        SettingsView(
             settings: settings,
             keyboardLight: keyboardLight,
+            monitorVolume: monitorVolume,
             notes: notes,
             clipboard: clipboard,
             launchAtLogin: launchAtLogin,
@@ -304,8 +322,11 @@ final class ApplicationCoordinator: NSObject {
                     else { return }
                     await clipboard.clearAll()
                 }
-            }
-        )
+            }, embedded: embedded)
+    }
+
+    private func showSettings() {
+        let view = makeSettingsView()
         if let settingsWindow {
             settingsWindow.replaceRootView(AnyView(view))
             settingsWindow.present()

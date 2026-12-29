@@ -5,11 +5,13 @@ import TopDropCore
 struct MenuBarView: View {
     @ObservedObject var clipboard: ClipboardMonitor
     @ObservedObject var launchAtLogin: LaunchAtLoginManager
+    @ObservedObject var monitorVolume: MonitorVolumeModel
     let toggleTray: () -> Void
     let cleanClipboard: () -> Void
     let toggleClipboardPause: () -> Void
     let showSettings: () -> Void
     let quit: () -> Void
+    var showWindowLayouts: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -41,6 +43,23 @@ struct MenuBarView: View {
                 )
             )
 
+            if monitorVolume.enabled {
+                Divider()
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(monitorVolume.output?.name ?? "Monitor volume").font(.subheadline.weight(.medium))
+                    MonitorVolumeControl(monitor: monitorVolume)
+                    Text(monitorVolume.status).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Divider()
+            Button("Window Layouts…", action: showWindowLayouts)
+            DisclosureGroup("Display Power") {
+                MonitorPowerControl(monitor: monitorVolume)
+                    .padding(.top, 6)
+                    .onAppear { monitorVolume.refreshPowerControls() }
+            }
             Divider()
             HStack {
                 Button("Settings…", action: showSettings)

@@ -88,6 +88,14 @@ env DEVELOPER_DIR="${DEVELOPER_DIRECTORY}" SDKROOT="${SDK_PATH}" \
 /usr/bin/codesign --force --sign - --options runtime --identifier com.personal.TopDrop.KeyboardLight \
     "${CONTENTS}/MacOS/TopDropKeyboardLight"
 
+env DEVELOPER_DIR="${DEVELOPER_DIRECTORY}" SDKROOT="${SDK_PATH}" \
+    SWIFTPM_MODULECACHE_OVERRIDE="${MODULE_CACHE}" CLANG_MODULE_CACHE_PATH="${CLANG_CACHE}" \
+    /usr/bin/xcrun --sdk macosx swift build --disable-sandbox --configuration release \
+    --arch arm64 --scratch-path "${BUILD_ROOT}" --jobs 1 --product TopDropMonitorDDC
+/usr/bin/ditto "${BIN_PATH}/TopDropMonitorDDC" "${CONTENTS}/MacOS/TopDropMonitorDDC"
+/usr/bin/codesign --force --sign - --options runtime --identifier com.personal.TopDrop.MonitorDDC \
+    "${CONTENTS}/MacOS/TopDropMonitorDDC"
+
 /usr/bin/ditto "${BIN_PATH}/TopDrop" "${CONTENTS}/MacOS/TopDrop"
 /usr/bin/ditto "${PROJECT_ROOT}/Packaging/Info.plist" "${CONTENTS}/Info.plist"
 if [[ -d "${BIN_PATH}/TopDrop_TopDropApp.bundle" ]]; then

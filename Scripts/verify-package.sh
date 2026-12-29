@@ -17,6 +17,11 @@ KEYBOARD="${APP}/Contents/MacOS/TopDropKeyboardLight"
 [[ "$(/usr/bin/lipo -archs "${KEYBOARD}")" == arm64 ]] || exit 1
 /usr/bin/codesign --verify --strict "${KEYBOARD}"
 /usr/bin/codesign -d --verbose=4 "${KEYBOARD}" 2>&1 | /usr/bin/grep 'flags=.*runtime' >/dev/null
+MONITOR="${APP}/Contents/MacOS/TopDropMonitorDDC"
+[[ "$(/usr/bin/lipo -archs "${MONITOR}")" == arm64 ]] || exit 1
+/usr/bin/codesign --verify --strict "${MONITOR}"
+/usr/bin/codesign -d --verbose=4 "${MONITOR}" 2>&1 | /usr/bin/grep 'flags=.*runtime' >/dev/null
+/usr/bin/grep -q '04d949794102eb8df01ad3681afff6464a3eede2' "${APP}/Contents/Resources/THIRD_PARTY_NOTICES.md"
 /usr/libexec/PlistBuddy -c 'Print NSScreenCaptureUsageDescription' "${APP}/Contents/Info.plist" >/dev/null
 [[ -d "${APP}/Contents/Resources/TopDrop_TopDropApp.bundle" ]] || exit 1
 for ZIP in TopDrop.app.zip TopDrop-source.zip; do /usr/bin/unzip -tq "${DIST}/${ZIP}"; done
